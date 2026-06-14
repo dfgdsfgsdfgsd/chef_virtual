@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Asistente de Cocina IA por Voz - Manos Libres</title>
+  <!-- Google Fonts: Inter & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons (CDN) for UI icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    
+    <!-- HEADER -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="logo-icon">
+          <i data-lucide="mic"></i>
+        </div>
+        <div class="logo-text">
+          <h1>ChefVoz</h1>
+          <span>Asistente de Cocina IA por Voz</span>
+        </div>
+      </div>
+      <button id="theme-toggle" class="icon-btn" title="Cambiar tema">
+        <i data-lucide="sun"></i>
+      </button>
+    </header>
+
+    <!-- MAIN APP WRAPPER -->
+    <main class="app-main">
+      
+      <!-- SELECTION SCREEN -->
+      <section id="selection-screen" class="screen active">
+        <div class="section-title">
+          <h2>Elige una Receta</h2>
+          <p>Selecciona una receta predefinida o introduce una personalizada para empezar a cocinar con manos libres.</p>
+        </div>
+
+        <div class="recipes-grid" id="recipes-grid">
+          <!-- Preloaded recipes will be dynamically injected here -->
+        </div>
+      </section>
+
+      <!-- INGREDIENTS CHECKLIST / SUPERMARKET SCREEN -->
+      <section id="checklist-screen" class="screen">
+        <div class="cooking-header">
+          <button id="btn-checklist-back" class="btn btn-secondary btn-sm">
+            <i data-lucide="chevron-left"></i> Catálogo
+          </button>
+          <h2 id="checklist-recipe-title">Lista de Ingredientes</h2>
+          <span style="width: 80px;"></span>
+        </div>
+
+        <div id="checklist-intro-banner" class="checklist-intro-banner" style="background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(6, 182, 212, 0.05)); border: 1.5px solid var(--accent-purple); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 1rem; box-shadow: 0 4px 20px rgba(0,0,0,0.1);">
+          <div style="background: var(--accent-purple); color: white; border-radius: 50%; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; flex-shrink: 0; box-shadow: 0 0 10px var(--accent-purple-glow);">
+            🍳
+          </div>
+          <div>
+            <p id="checklist-intro-text" style="margin: 0; font-size: 1.05rem; font-weight: 600; color: var(--text-primary); line-height: 1.4;"></p>
+          </div>
+        </div>
+
+        <div class="supermarket-card">
+          <div class="supermarket-header" id="supermarket-header-toggle" style="cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <h3 style="margin-bottom: 0.25rem;"><i data-lucide="shopping-cart"></i> Chequeo de Despensa</h3>
+              <p>Marca lo que ya tienes antes de empezar a cocinar.</p>
+            </div>
+            <i data-lucide="chevron-down" class="collapse-chevron" id="checklist-chevron" style="transition: transform 0.3s ease; transform: rotate(-90deg);"></i>
+          </div>
+          
+          <div id="supermarket-ingredients-wrapper" class="collapsible-wrapper collapsed">
+            <div class="pantry-progress-bar-container">
+              <span id="pantry-progress-text">Tienes 0 de 0 ingredientes</span>
+              <div class="progress-container" style="margin-top: 0.5rem; margin-bottom: 0;">
+                <div class="progress-bar" id="pantry-progress-bar" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <ul class="supermarket-list" id="supermarket-ingredients-list">
+              <!-- Populated dynamically -->
+            </ul>
+          </div>
+
+          <button id="btn-start-cooking-flow" class="btn btn-primary-glowing btn-block" style="margin-top: 2rem;">
+            <i data-lucide="flame"></i> ¡Todo Listo, Empezar a Cocinar!
+          </button>
+        </div>
+      </section>
+
+      <!-- COOKING SCREEN -->
+      <section id="cooking-screen" class="screen">
+        <div class="cooking-header">
+          <button id="btn-back-to-catalog" class="btn btn-secondary btn-sm">
+            <i data-lucide="chevron-left"></i> Catálogo
+          </button>
+          <h2 id="cooking-recipe-title">Nombre de la Receta</h2>
+          <button id="btn-wake-lock" class="btn btn-outline btn-sm" title="Mantener pantalla encendida">
+            <i data-lucide="eye"></i> <span>Mantener Encendido</span>
+          </button>
+        </div>
+
+        <!-- PROGRESS BAR -->
+        <div class="progress-container">
+          <div class="progress-bar" id="recipe-progress"></div>
+        </div>
+
+        <!-- MANUAL CONTROLS MOVED TO TOP -->
+        <div class="manual-controls" style="margin-top: 0; margin-bottom: 1.5rem; border-top: none; border-bottom: 1px solid var(--border-color); padding-top: 0; padding-bottom: 1.5rem;">
+          <button id="btn-prev-step" class="btn btn-secondary">
+            <i data-lucide="skip-back"></i> Anterior
+          </button>
+          <button id="btn-play-pause-recipe" class="btn btn-primary-glowing">
+            <i data-lucide="play"></i> Iniciar
+          </button>
+          <button id="btn-next-step" class="btn btn-secondary">
+            Siguiente <i data-lucide="skip-forward"></i>
+          </button>
+        </div>
+
+        <!-- STEP VIEW CARD -->
+        <div class="step-card" id="step-card">
+          <div class="step-header">
+            <span class="step-badge" id="step-number">Paso 1 de 5</span>
+            <button id="btn-read-aloud" class="icon-btn primary" title="Leer paso">
+              <i data-lucide="volume-2"></i>
+            </button>
+          </div>
+          <div class="step-body">
+            <p id="step-text">Aquí aparecerán las instrucciones del paso actual.</p>
+          </div>
+        </div>
+
+        <!-- TIMER CONTAINER -->
+        <div id="recipe-timer-card" class="timer-card hidden">
+          <div class="timer-header">
+            <div class="timer-title-group">
+              <i data-lucide="timer" class="pulse-icon"></i>
+              <h4>Temporizador Inteligente</h4>
+            </div>
+            <div class="timer-buttons">
+              <button id="btn-control-timer" class="btn btn-secondary btn-sm" style="display: none;">Iniciar</button>
+              <button id="btn-reset-timer" class="btn btn-outline btn-sm">Reiniciar</button>
+            </div>
+          </div>
+          <div class="timer-display-wrapper">
+            <div class="timer-progress-bg">
+              <div id="timer-progress-fill" class="timer-progress-fill"></div>
+            </div>
+            <div class="timer-time-text" id="timer-time">09:00</div>
+          </div>
+        </div>
+
+        <!-- TWO COLUMN LAYOUT: CURRENT INGREDIENTS & VOICE ASSISTANT -->
+        <div class="cooking-grid">
+          
+          <!-- INGREDIENTS CHECKLIST (Handy sidebar) -->
+          <div class="ingredients-card">
+            <h3 id="cooking-ingredients-toggle" style="cursor: pointer; display: flex; justify-content: space-between; align-items: center; width: 100%;">
+              <span><i data-lucide="shopping-bag"></i> Ingredientes necesarios</span>
+              <i data-lucide="chevron-down" class="collapse-chevron" id="cooking-ingredients-chevron" style="transition: transform 0.3s ease; transform: rotate(-90deg);"></i>
+            </h3>
+            <div id="cooking-ingredients-wrapper" class="collapsible-wrapper collapsed">
+              <ul class="ingredients-list" id="cooking-ingredients-list">
+                <!-- Dynamically populated -->
+              </ul>
+            </div>
+          </div>
+
+          <!-- VOICE CONTROLLER CARD -->
+          <div class="voice-assistant-card">
+            <div class="voice-status-section">
+              <div class="mic-wave-container" id="mic-container">
+                <div class="wave ripple-1"></div>
+                <div class="wave ripple-2"></div>
+                <div class="wave ripple-3"></div>
+                <button id="btn-toggle-mic" class="mic-button" title="Activar/Desactivar micrófono por voz">
+                  <i data-lucide="mic"></i>
+                </button>
+              </div>
+              <div class="voice-status-text">
+                <span class="status-badge" id="voice-status">Micrófono inactivo</span>
+                <p id="speech-feedback">Di "iniciar" para empezar o activa el micrófono.</p>
+              </div>
+            </div>
+
+            <div class="voice-selector-group">
+              <label for="select-voice"><i data-lucide="volume-1" style="width:14px;height:14px;vertical-align:middle;"></i> Elegir Voz:</label>
+              <select id="select-voice" class="voice-select-dropdown">
+                <option value="">Buscando voces disponibles...</option>
+              </select>
+            </div>
+
+            <!-- COMPATIBILITY ALERT -->
+            <div id="compatibility-alert" class="alert warning hidden">
+              <i data-lucide="alert-triangle"></i>
+              <span>El reconocimiento de voz no está soportado en este navegador. Te recomendamos usar Chrome en Android o Safari en iOS.</span>
+            </div>
+
+            <!-- COMANDO LIST -->
+            <div class="voice-commands-guide">
+              <h4>Comandos de Voz Disponibles:</h4>
+              <div class="commands-grid">
+                <div class="command-item">
+                  <kbd>siguiente</kbd>
+                  <span>Avanza al siguiente paso</span>
+                </div>
+                <div class="command-item">
+                  <kbd>anterior</kbd>
+                  <span>Vuelve al paso anterior</span>
+                </div>
+                <div class="command-item">
+                  <kbd>repite</kbd>
+                  <span>Vuelve a leer el paso actual</span>
+                </div>
+                <div class="command-item">
+                  <kbd>iniciar</kbd>
+                  <span>Comienza a leer la receta</span>
+                </div>
+                <div class="command-item">
+                  <kbd>pausa</kbd>
+                  <span>Pausa la lectura y voz</span>
+                </div>
+                <div class="command-item">
+                  <kbd>iniciar tiempo</kbd>
+                  <span>Comienza la cuenta regresiva</span>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+      
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="app-footer">
+      <p>&copy; 2026 ChefVoz. Cocina con manos libres e Inteligencia Artificial.</p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    // Initialize Lucide icons
+    lucide.createIcons();
+  </script>
+</body>
+</html>
